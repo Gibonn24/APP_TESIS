@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="animate-fade-in">
+    <h2 class="text-2xl font-bold mb-6 text-slate-700 border-b pb-2">Resumen General</h2>
+    
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-indigo-500">
+            <h3 class="text-gray-400 text-xs uppercase font-bold tracking-wider">Total Registros</h3>
+            <p class="text-4xl font-bold text-indigo-900 mt-2">{{ total }}</p>
+        </div>
+
+        <!-- Casos Alerta -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-red-500">
+            <h3 class="text-gray-400 text-xs uppercase font-bold tracking-wider">Casos en Alerta</h3>
+            <p class="text-4xl font-bold text-red-600 mt-2">{{ alerta }}</p>
+        </div>
+
+        <!-- Casos No Alerta -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-green-500">
+            <h3 class="text-gray-400 text-xs uppercase font-bold tracking-wider">Casos No Alerta</h3>
+            <p class="text-4xl font-bold text-green-600 mt-2">{{ no_alerta }}</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <h3 class="font-bold text-slate-700 mb-4">Análisis: Ángulo vs Energía (RMS)</h3>
+            <div class="h-64">
+                <canvas id="scatterChart"></canvas>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <h3 class="font-bold text-slate-700 mb-4">Distribución de Estados (Alerta)</h3>
+            <div class="h-64">
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // === Procesamos los registros recibidos ===
+    const rawData = [
+        {% for d in datos %}
+            { 
+                angulo: {{ d.angulo or 0 }}, 
+                rms: {{ d.rms or 0 }}, 
+                clasificacion: "{{ d.clasificacion or 'Desconocido' }}" 
+            },
+        {% endfor %}
+    ];
+
+    // --- FILTRAMOS SEGÚN LAS DOS CLASES ---
+    const alertaData = rawData
+        .filter(d => d.clasificacion === 'Alerta')
+        .map(d => ({ x: d.angulo, y: d.rms }));
+
+    const noAlertaData = rawData
+        .filter(d => d.clasificacion === 'No alerta')
+        .map(d => ({ x: d.angulo, y: d.rms }));
+
+    // --- GRÁFICO DE DISPERSIÓN (SCATTER) ---
+    const ctxScatter = document.getElementById('scatterChart').getContext('2d');
+
+    new Chart(ctxScatter, {
+        type: 'scatter',
+        data: {
+            datasets: [
+                { label: 'No Alerta', data: noAlertaData, backgroundColor: '#10B981' }, // verde
+                { label: 'Alerta', data: alertaData, backgroundColor: '#EF4444' }       // rojo
+            ]
+        },
+        options: {
+            maintainAspectRatio: false,
+            scales: {
+                x: { title: { display: true, text: 'Ángulo de Flexión (°)' } },
+                y: { title: { display: true, text: 'Energía RMS (v)' } }
+            }
+        }
+    });
+
+    // --- GRÁFICO DE BARRAS ---
+    const ctxBar = document.getElementById('barChart').getContext('2d');
+
+    new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+            labels: ['No alerta', 'Alerta'],
+            datasets: [{
+                label: 'Cantidad de Registros',
+                data: [{{ no_alerta }}, {{ alerta }}],
+                backgroundColor: ['#10B981', '#EF4444']
+            }]
+        },
+        options: {
+            maintainAspectRatio: false
+        }
+    });
+</script>
+{% endblock %}

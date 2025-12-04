@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+    
+    <!-- Cabecera -->
+    <div class="bg-slate-800 text-white p-8 flex justify-between items-start">
+        <div>
+            <h1 class="text-3xl font-bold flex items-center gap-2">
+                <i class="fas fa-user-circle"></i> {{ reg.paciente_id }}
+            </h1>
+            <div class="flex items-center gap-4 mt-3">
+                <span class="bg-white/10 px-3 py-1 rounded text-sm">Registro #{{ reg.id }}</span>
+                <span class="bg-amber-500 px-3 py-1 rounded text-sm font-bold flex items-center gap-1 shadow">
+                    <i class="fas fa-compass"></i> {{ reg.angulo }}° Flexión
+                </span>
+            </div>
+        </div>
+        <div class="flex gap-3">
+            <a href="/editar/{{ reg.id }}" class="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition text-sm flex items-center gap-2">
+                <i class="fas fa-edit"></i> Editar
+            </a>
+            <a href="/historial" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg transition text-sm flex items-center gap-2">
+                <i class="fas fa-arrow-left"></i> Volver
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-0">
+        
+        <!-- Columna Izquierda: Datos Clave e Imagen -->
+        <div class="md:col-span-1 p-8 border-r border-slate-100 bg-slate-50">
+            <div class="mb-8">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Diagnóstico Actual</h3>
+                <div class="px-4 py-2 rounded-lg font-bold text-white text-lg w-full text-center shadow-sm
+                    {{ 'bg-red-500' if reg.clasificacion == 'Alerta' else 'bg-green-500' }}">
+                    {{ 'Alerta' if reg.clasificacion == 'Alerta' else 'No alerta' }}
+                </div>
+            </div>
+
+            <!-- NUEVO: Estado de flexión -->
+            <div class="mb-8">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Estado de Flexión de Rodilla</h3>
+                {% if reg.flex_flag is not none %}
+                    <div class="px-4 py-2 rounded-lg font-semibold text-sm w-full text-center shadow-sm
+                        {% if reg.flex_flag == 1 %}bg-emerald-500 text-white{% else %}bg-amber-500 text-white{% endif %}">
+                        {% if reg.flex_flag == 1 %}
+                            Toma válida (flexión en rango)
+                        {% else %}
+                            Toma NO válida (flexión fuera de rango)
+                        {% endif %}
+                    </div>
+                    {% if reg.estado_flexion %}
+                        <p class="mt-2 text-xs text-slate-500">{{ reg.estado_flexion }}</p>
+                    {% endif %}
+                {% else %}
+                    <div class="px-4 py-2 rounded-lg bg-slate-100 text-slate-500 text-sm">
+                        No se registró información de flexión para esta medición.
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="mb-8">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Espectrograma VAG</h3>
+                <div class="bg-white p-2 rounded-lg border border-slate-200 shadow-sm">
+                    {% if reg.espectrograma %}
+                        <!-- Carga la imagen desde la carpeta static/uploads -->
+                        <img src="{{ url_for('static', filename='uploads/' + reg.espectrograma) }}" class="w-full rounded border">
+                    {% else %}
+                        <div class="h-40 flex flex-col items-center justify-center text-slate-400 text-sm bg-slate-100 rounded border-dashed border-2 border-slate-300">
+                            <i class="fas fa-image mb-2 text-2xl"></i>
+                            Sin imagen adjunta
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Datos Numéricos</h3>
+            <ul class="space-y-3 text-sm text-slate-600 bg-white p-4 rounded border shadow-sm">
+                <li class="flex justify-between border-b pb-2"><span>Edad:</span> <b>{{ reg.edad }} años</b></li>
+                <li class="flex justify-between border-b pb-2"><span>Frecuencia:</span> <b>{{ reg.frecuencia }} Hz</b></li>
+                <li class="flex justify-between border-b pb-2"><span>RMS:</span> <b>{{ reg.rms }} v</b></li>
+                <li class="flex justify-between pb-0"><span>Duración:</span> <b>{{ reg.duracion }} s</b></li>
+            </ul>
+        </div>
+
+        <!-- Columna Derecha: Contexto y Notas -->
+        <div class="md:col-span-2 p-8">
+            <h3 class="font-bold text-lg text-slate-700 mb-6 flex items-center gap-2 border-b pb-2">
+                <i class="fas fa-clipboard-medical text-indigo-500"></i> Resumen Clínico
+            </h3>
+            
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-white p-4 rounded border border-slate-200 shadow-sm">
+                    <p class="text-xs text-gray-500 uppercase">Estado Energía</p>
+                    <p class="font-bold text-lg {{ 'text-red-500' if reg.rms > 0.3 else 'text-green-500' }}">
+                        {{ 'ALTA' if reg.rms > 0.3 else 'NORMAL' }}
+                    </p>
+                    <p class="text-xs text-gray-400 mt-1">Umbral ref: 0.3v</p>
+                </div>
+                <div class="bg-white p-4 rounded border border-slate-200 shadow-sm">
+                    <p class="text-xs text-gray-500 uppercase">Punto de Dolor</p>
+                    <p class="font-bold text-lg text-indigo-600">{{ reg.angulo }}°</p>
+                    <p class="text-xs text-gray-400 mt-1">Grados de flexión</p>
+                </div>
+            </div>
+
+            <div class="bg-indigo-50 p-6 rounded-lg border border-indigo-100 text-sm text-indigo-900">
+                <h4 class="font-bold mb-2 flex items-center gap-2"><i class="fas fa-comment-medical"></i> Notas del Especialista:</h4>
+                <p class="italic bg-white p-4 rounded border border-indigo-100">
+                    "{{ reg.notas if reg.notas else 'Sin observaciones registradas.' }}"
+                </p>
+            </div>
+
+            <!-- Gráfico Radar Contextual -->
+            <div class="mt-8 h-64 w-full">
+                <canvas id="radarChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Gráfico de Radar para visualizar el perfil del paciente
+    const ctxRadar = document.getElementById('radarChart').getContext('2d');
+    new Chart(ctxRadar, {
+        type: 'radar',
+        data: {
+            labels: ['Frecuencia (Alta)', 'Energía (RMS)', 'Ángulo (Flexión)', 'Duración (Señal)'],
+            datasets: [{
+                label: 'Perfil Paciente {{ reg.paciente_id }}',
+                // Normalizamos valores arbitrariamente para que encajen en el gráfico 0-100
+                data: [
+                    Math.min({{ reg.frecuencia }} / 2, 100), 
+                    Math.min({{ reg.rms }} * 100, 100), 
+                    Math.min({{ reg.angulo }} / 1.5, 100), 
+                    Math.min({{ reg.duracion }} * 50, 100)
+                ],
+                backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                borderColor: 'rgba(79, 70, 229, 1)',
+                pointBackgroundColor: 'rgba(79, 70, 229, 1)',
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            scales: {
+                r: {
+                    angleLines: { display: true },
+                    suggestedMin: 0,
+                    suggestedMax: 100
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

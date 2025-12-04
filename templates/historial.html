@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="p-6 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+        <h2 class="font-bold text-lg text-slate-700 flex items-center gap-2">
+            <i class="fas fa-list"></i> Base de Datos Completa
+        </h2>
+        <span class="text-sm text-slate-500 bg-white px-3 py-1 rounded border">{{ registros|length }} registros</span>
+    </div>
+    
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm text-slate-600">
+            <thead class="bg-slate-100 uppercase font-bold text-xs text-slate-500 border-b">
+                <tr>
+                    <th class="p-4">ID Paciente</th>
+                    <th class="p-4">Frecuencia</th>
+                    <th class="p-4">RMS</th>
+                    <th class="p-4 text-amber-600">Ángulo</th>
+                    <th class="p-4">Diagnóstico</th>
+                    <th class="p-4">Flexión</th>
+                    <th class="p-4 text-right">Acciones</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for reg in registros %}
+                <tr class="hover:bg-slate-50 transition group">
+                    <td class="p-4 font-bold text-indigo-900">{{ reg.paciente_id }}</td>
+                    <td class="p-4">{{ reg.frecuencia }} Hz</td>
+                    <td class="p-4 font-mono">{{ reg.rms }} v</td>
+                    <td class="p-4 font-bold text-amber-600">{{ reg.angulo }}°</td>
+
+                    <td class="p-4">
+                        {% if reg.clasificacion == "Alerta" %}
+                            <span class="px-3 py-1 rounded-full text-xs font-bold text-white bg-red-500">
+                                Alerta
+                            </span>
+                        {% else %}
+                            <span class="px-3 py-1 rounded-full text-xs font-bold text-white bg-green-500">
+                                No alerta
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <!-- NUEVA COLUMNA: Estado de flexión -->
+                    <td class="p-4">
+                        {% if reg.flex_flag is not none %}
+                            {% if reg.flex_flag == 1 %}
+                                <span class="px-3 py-1 rounded-full text-xs font-bold text-white bg-emerald-500">
+                                    Toma válida
+                                </span>
+                            {% else %}
+                                <span class="px-3 py-1 rounded-full text-xs font-bold text-white bg-amber-500">
+                                    Toma no válida
+                                </span>
+                            {% endif %}
+                        {% else %}
+                            <span class="text-xs text-slate-400">Sin dato</span>
+                        {% endif %}ZSS
+                    </td>
+
+                    <td class="p-4 text-right">
+                        <div class="flex justify-end gap-2 opacity-70 group-hover:opacity-100 transition">
+                            <a href="/detalle/{{ reg.id }}" class="p-2 bg-indigo-50 text-indigo-600 rounded hover:bg-indigo-100" title="Ver Detalle"><i class="fas fa-eye"></i></a>
+                            <a href="/editar/{{ reg.id }}" class="p-2 bg-amber-50 text-amber-600 rounded hover:bg-amber-100" title="Editar"><i class="fas fa-edit"></i></a>
+                            <a href="/eliminar/{{ reg.id }}" class="p-2 bg-red-50 text-red-600 rounded hover:bg-red-100" title="Eliminar" onclick="return confirm('¿Estás seguro de eliminar este registro?')"><i class="fas fa-trash"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="p-12 text-center text-slate-400">No hay registros en la base de datos.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

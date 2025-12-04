@@ -1,0 +1,37 @@
+from flask import Flask, request, jsonify
+from flask_sqlalchemy import SQLAlchemy
+import os
+
+app = Flask(__name__)
+# Esto crea un archivo 'tesis.db' en tu carpeta
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///tesis.db'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+db = SQLAlchemy(app)
+
+# Definimos la tabla de resultados
+class Resultado(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    paciente_id = db.Column(db.String(50))
+    edad = db.Column(db.Integer)
+    signal_amplitude = db.Column(db.Float) # Datos del sensor acústico
+    kl_grade = db.Column(db.Integer)       # Grado de Gonartrosis (0-4)
+
+# Crear la base de datos si no existe
+with app.app_context():
+    db.create_all()
+
+@app.route('/guardar', methods=['POST'])
+def guardar():
+    data = request.json
+    nuevo = Resultado(
+        paciente_id=data['pacienteId'],
+        edad=data['edad'],
+        signal_amplitude=data['signalAmplitude'],
+        kl_grade=data['klGrade']
+    )
+    db.session.add(nuevo)
+    db.session.commit() # <--- ESTO GUARDA EL DATO PARA SIEMPRE
+    return jsonify({"mensaje": "Guardado en disco"})
+
+if __name__ == '__main__':
+    app.run(debug=True)
